@@ -9,7 +9,7 @@ import { getAnalytics } from "firebase/analytics";
 
 // Your web app's Firebase configuration
 // For Firebase JS SDK v7.20.0 and later, measurementId is optional
-const window.firebaseConfig = {
+window.firebaseConfig = {
   apiKey: "AIzaSyD6wL5iD6sua-GthD3qcQIuXC3JkjuUCFM",
   authDomain: "when-are-you-available.firebaseapp.com",
   projectId: "when-are-you-available",
