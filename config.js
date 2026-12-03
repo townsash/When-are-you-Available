@@ -10,10 +10,10 @@ import { getAnalytics } from "firebase/analytics";
 // Your web app's Firebase configuration
 // For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const window.firebaseConfig = {
-  apiKey: "PASTE",
-  authDomain: "PASTE",
-  projectId: "PASTE",
-  appId: "PASTE"
+  apiKey: "AIzaSyD6wL5iD6sua-GthD3qcQIuXC3JkjuUCFM",
+  authDomain: "when-are-you-available.firebaseapp.com",
+  projectId: "when-are-you-available",
+  appId: "1:266476049886:web:c99c9f749b2e3b669cb94f",
 };
 
 // Initialize Firebase
