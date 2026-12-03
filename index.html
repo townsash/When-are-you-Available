@@ -1,0 +1,217 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Availability Form</title><style>body{margin:0}[hidden]{display:none!important}</style><style id="css">
+/* Layout: calendar on the left, my picks / group results on the right; one column on phones */
+:root{--bg:#eef3f1;--card:#fff;--fg:#12302c;--muted:#546b66;--line:#cddbd6;--accent:#0f6b5c;--on:#fff;--maybe:#f2b632;--onmaybe:#2b2000;--heat:15,107,92;
+--display:"Bricolage Grotesque",system-ui,sans-serif;--body:"Figtree",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1917;--card:#142421;--fg:#e4f0ec;--muted:#98b0aa;--line:#2a423d;--accent:#58cdb3;--on:#06201b;--maybe:#f2b632;--onmaybe:#2b2000;--heat:88,205,179;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1917;--card:#142421;--fg:#e4f0ec;--muted:#98b0aa;--line:#2a423d;--accent:#58cdb3;--on:#06201b;--maybe:#f2b632;--onmaybe:#2b2000;--heat:88,205,179;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 48px}
+*{box-sizing:border-box}
+main{max-width:960px;margin:0 auto;display:grid;gap:16px}
+h1{font:800 clamp(28px,6vw,44px)/1.1 var(--display);margin:0;text-wrap:balance;overflow-wrap:anywhere}
+h2{font:600 19px var(--display);margin:0 0 10px}
+p{margin:0}.muted{color:var(--muted);font-size:14px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px}
+button:disabled{cursor:default;opacity:.4}
+button[aria-pressed="true"],button.primary{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:700}
+button.maybe[aria-pressed="true"]{background:var(--maybe);border-color:var(--maybe);color:var(--onmaybe)}
+:focus-visible{outline:3px solid var(--maybe);outline-offset:2px}
+input[type=time]{min-width:0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+#timeBox{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+input,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+label{display:block;font-weight:700;margin-bottom:4px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cols{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;align-items:start}
+.stack{display:grid;gap:16px;min-width:0}
+@media (max-width:720px){.cols{grid-template-columns:minmax(0,1fr)}}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.monthbar{display:flex;justify-content:space-between;align-items:center;margin:12px 0 8px}
+.monthbar strong{font:600 20px var(--display)}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dow{text-align:center;font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.05em}
+.day{aspect-ratio:1;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;font-variant-numeric:tabular-nums;min-width:0}
+.day small{font-size:10px;font-weight:700;min-height:11px}
+.day.free{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.day.may{background:var(--maybe);border-color:var(--maybe);color:var(--onmaybe)}
+.day.sel{outline:3px solid var(--fg);outline-offset:-1px}
+.day.today{text-decoration:underline;text-underline-offset:3px}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+li{overflow-wrap:anywhere}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}
+.x{padding:2px 9px;font-size:13px}
+</style></head><body><main>
+<header><h1 id="title">When are you free?</h1><p class="muted">Tap a date to mark it and add a time, pick your activities, then save. Anyone with access to this page can see saved names, dates and activities.</p></header>
+<div class="row" role="group" aria-label="View"><button id="tabMine" aria-pressed="true">My availability</button><button id="tabGroup" aria-pressed="false">Group results</button></div>
+<p id="status" role="status" class="muted"></p>
+<div class="cols">
+ <div class="stack">
+  <section>
+   <div id="brushes" class="row" role="group" aria-label="Mark dates as"><span class="muted">Tap dates to mark</span><button id="bFree" aria-pressed="true">Free</button><button id="bMay" class="maybe" aria-pressed="false">Maybe</button></div>
+   <p id="groupHint" class="muted" hidden="">Darker dates have more people. Tap one to see who.</p>
+   <div class="monthbar"><button id="prev" aria-label="Previous month">←</button><strong id="month"></strong><button id="next" aria-label="Next month">→</button></div>
+   <div class="grid" id="cal"></div>
+   <div id="timeBox" class="stack" hidden="">
+    <h2 id="timeTitle" style="margin:0"></h2>
+    <div class="two"><div><label for="from">From</label><input type="time" id="from"></div><div><label for="to">Until</label><input type="time" id="to"></div></div>
+    <p id="timeHint" class="muted" role="status"></p>
+    <div class="row"><button id="allDay">Clear time</button><button id="removeDay">Remove date</button><button id="done">Done</button></div>
+   </div>
+  </section>
+ </div>
+ <div class="stack" id="mine">
+  <section><h2>Activities I'm up for</h2><div class="row" id="acts"></div></section>
+  <section class="stack">
+   <div><label for="name">Your name</label><input id="name" maxlength="60" autocomplete="name"></div>
+   <div><label for="note">Note (optional)</label><textarea id="note" rows="2" maxlength="300" placeholder="Free after 6 on weekdays"></textarea></div>
+   <div class="row"><button id="save" class="primary">Save my availability</button><span id="count" class="muted"></span></div>
+   <div id="codeBox" hidden="" class="stack"><p class="muted">You can't save directly from this view. Copy your response code and send it to the organizer.</p><button id="copy">Copy response code</button><textarea id="codeOut" rows="3" readonly="" hidden=""></textarea></div>
+  </section>
+ </div>
+ <div class="stack" id="group" hidden="">
+  <section id="detail" hidden=""></section>
+  <section><h2>Best dates</h2><ul id="best"></ul></section>
+  <section><h2>Popular activities</h2><ul id="tally"></ul></section>
+  <section><h2>Responses</h2><ul id="people"></ul></section>
+ </div>
+</div>
+<section id="admin" hidden="" class="stack">
+ <h2>Organizer settings</h2>
+ <div><label for="etitle">Page heading</label><div class="row"><input id="etitle" maxlength="80" style="flex:1 1 200px;width:auto"><button id="saveTitle">Update heading</button></div></div>
+ <div><label for="newAct">Activities</label><ul id="editActs"></ul><div class="row" style="margin-top:8px"><input id="newAct" maxlength="50" placeholder="Add an activity" style="flex:1 1 200px;width:auto"><button id="addAct">Add activity</button></div></div>
+ <div id="formBox" hidden=""><label>Form for friends</label><p class="muted" style="margin-bottom:8px">Includes your current heading and activities. Download a new copy after you change them.</p><button id="makeForm">Download form for friends</button></div>
+ <div id="importBox"><label for="codeIn">Add someone's response code</label><div class="row"><input id="codeIn" style="flex:1 1 200px;width:auto"><button id="import">Add response</button></div></div>
+</section>
+</main><script>window.FRIEND={"title":"When are you free for Townsend Christmas Festivities?","activities":[{"id":"amx83vm5f","name":"Christmas Caroling"},{"id":"amx83vqz6","name":"Christmas Nativity"},{"id":"amx83vu26","name":"Christmas Dinner"},{"id":"amx83vyug","name":"Christmas Candy Making"},{"id":"amx83w530","name":"Christmas Sibling Exchange"}]}</script><script id="app">
+const $=id=>document.getElementById(id);
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+const SHELL=document.querySelector("main").outerHTML,FRIEND=window.FRIEND;
+let downloads=null;
+const DEFAULTS=["Dinner out","Game night","Hiking","Movie","Coffee","Bowling"].map((n,i)=>({id:"d"+i,name:n}));
+const pad=n=>String(n).padStart(2,"0"),iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const nice=s=>new Date(s+"T12:00").toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
+const now=new Date(),today=iso(now);
+let view=new Date(now.getFullYear(),now.getMonth(),1),mode="mine",brush="free",sel=null;
+let config=FRIEND||{title:"When are you free?",activities:DEFAULTS},people=[],names={};
+let edit=null;
+let me={dates:{},times:{},acts:[],name:"",note:""},dirty=false,db=null,user=null,uid=null,canSave=false,isOwner=false,isAdmin=false,removing=null;
+
+const say=t=>$("status").textContent=t;
+const who=p=>p.name||(names[p.id]&&names[p.id].name)||"Someone";
+function clean(r){r=r||{};const dates={};for(const[k,v]of Object.entries(r.dates||{}))if(/^\d{4}-\d\d-\d\d$/.test(k)&&(v==="free"||v==="maybe"))dates[k]=v;
+ const times={};for(const k of Object.keys(dates)){const t=(r.times||{})[k]||{},ok=v=>typeof v==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v)?v:"";if(ok(t.from)||ok(t.to))times[k]={from:ok(t.from),to:ok(t.to)}}
+ return{dates,times,acts:Array.isArray(r.acts)?r.acts.filter(a=>typeof a==="string"):[],name:String(r.name||"").slice(0,60),note:String(r.note||"").slice(0,300)}}
+function onDay(d){const f=[],m=[];for(const p of people){if(p.dates[d]==="free")f.push(p);else if(p.dates[d]==="maybe")m.push(p)}return{f,m}}
+const clock=(v,short)=>{const[h,m]=v.split(":").map(Number),n=h%12||12,ap=h<12?"a":"p";return short?n+(m?":"+pad(m):"")+ap:n+":"+pad(m)+" "+ap.toUpperCase()+"M"};
+const span=t=>!t?"any time":t.from&&t.to?clock(t.from)+" to "+clock(t.to):t.from?"from "+clock(t.from):"until "+clock(t.to);
+const backwards=t=>t&&t.from&&t.to&&t.to<=t.from;
+function overlap(list,d){const t=list.map(p=>p.times[d]).filter(Boolean);if(list.length<2||!t.length)return"";
+ const from=t.map(x=>x.from).filter(Boolean).sort().pop()||"",to=t.map(x=>x.to).filter(Boolean).sort()[0]||"";
+ return from&&to&&to<=from?"No single time works for everyone listed.":"Time that works for everyone listed: "+span({from,to})}
+function renderTime(){const on=mode==="mine"&&!!me.dates[edit];$("timeBox").hidden=!on;if(!on)return;const t=me.times[edit];
+ $("timeTitle").textContent=nice(edit)+" ("+me.dates[edit]+")";
+ for(const k of["from","to"])if(document.activeElement!==$(k))$(k).value=(t&&t[k])||"";
+ $("timeHint").textContent=backwards(t)?"The end time needs to be after the start time.":"Available "+span(t)+". Leave a box empty if it's open-ended."}
+function setTime(){const from=$("from").value,to=$("to").value;if(from||to)me.times[edit]={from,to};else delete me.times[edit];touch()}
+function touch(){dirty=true;say("You have unsaved changes.");render()}
+
+function renderCal(){
+ const c=$("cal");c.replaceChildren(...["Su","Mo","Tu","We","Th","Fr","Sa"].map(t=>el("div",{className:"dow",textContent:t})));
+ $("month").textContent=view.toLocaleDateString(undefined,{month:"long",year:"numeric"});
+ $("prev").disabled=view<=new Date(now.getFullYear(),now.getMonth(),1);
+ for(let i=0;i<view.getDay();i++)c.append(el("div"));
+ const n=new Date(view.getFullYear(),view.getMonth()+1,0).getDate();
+ for(let i=1;i<=n;i++){
+  const d=iso(new Date(view.getFullYear(),view.getMonth(),i)),tag=el("small"),b=el("button",{className:"day",disabled:d<today},el("span",{textContent:i}),tag);
+  let label=nice(d);
+  if(d===today)b.classList.add("today");
+  if(mode==="mine"){const v=me.dates[d];if(v){const t=me.times[d];b.classList.add(v==="free"?"free":"may");tag.textContent=!t?(v==="free"?"Free":"Maybe"):t.from?clock(t.from,true):"<"+clock(t.to,true);label+=", "+v+", "+span(t);if(edit===d)b.classList.add("sel")}b.setAttribute("aria-pressed",!!v);
+   b.onclick=()=>{const old=me.dates[d];edit=d;if(!old||(old!==brush)){me.dates[d]=brush;touch()}else render();focusDay(d)}}
+  else{const{f,m}=onDay(d),score=f.length+m.length/2;if(score){const a=.15+.85*score/people.length;b.style.background=`rgba(var(--heat),${a})`;if(a>.55)b.style.color="var(--on)";tag.textContent=f.length+(m.length?"+"+m.length+"?":"")}
+   if(sel===d)b.classList.add("sel");label+=`, ${f.length} free, ${m.length} maybe`;b.onclick=()=>{sel=d;render();focusDay(d)}}
+  b.dataset.d=d;b.setAttribute("aria-label",label);c.append(b)}
+}
+const focusDay=d=>{const b=document.querySelector(`[data-d="${d}"]`);if(b)b.focus({preventScroll:true})};
+function renderActs(){$("acts").replaceChildren(...config.activities.map(a=>{const on=me.acts.includes(a.id),b=el("button",{textContent:(on?"✓ ":"")+a.name});b.setAttribute("aria-pressed",on);b.onclick=()=>{me.acts=on?me.acts.filter(x=>x!==a.id):[...me.acts,a.id];touch()};return b}));
+ const n=Object.keys(me.dates).filter(d=>d>=today).length;$("count").textContent=n+(n===1?" date marked":" dates marked")}
+const empty=t=>el("li",{className:"muted",textContent:t});
+function renderGroup(){
+ const days=[...new Set(people.flatMap(p=>Object.keys(p.dates)))].filter(d=>d>=today).map(d=>({d,...onDay(d)})).sort((a,b)=>(b.f.length+b.m.length/2)-(a.f.length+a.m.length/2)||a.d.localeCompare(b.d)).slice(0,5);
+ $("best").replaceChildren(...(days.length?days.map(x=>{const b=el("button",{textContent:`${nice(x.d)}: ${x.f.length} free, ${x.m.length} maybe`});b.onclick=()=>{sel=x.d;view=new Date(+x.d.slice(0,4),+x.d.slice(5,7)-1,1);render()};return el("li",{},b)}):[empty("No dates yet. Saved responses will be ranked here.")]));
+ const d=$("detail");d.hidden=!sel;
+ if(sel){const{f,m}=onDay(sel),list=a=>a.map(p=>who(p)+" ("+span(p.times[sel])+")").join(", ")||"Nobody yet",all=[...f,...m];
+  const shared=config.activities.map(a=>({a,n:all.filter(p=>p.acts.includes(a.id)).length})).filter(x=>x.n).sort((x,y)=>y.n-x.n);
+  d.replaceChildren(el("h2",{textContent:nice(sel)}),el("p",{textContent:"Free: "+list(f)}),el("p",{textContent:"Maybe: "+list(m)}),el("p",{textContent:overlap(all,sel)}),el("p",{className:"muted",textContent:shared.length?"Up for: "+shared.map(x=>`${x.a.name} (${x.n} of ${all.length})`).join(", "):""}))}
+ const t=config.activities.map(a=>({a,w:people.filter(p=>p.acts.includes(a.id))})).sort((x,y)=>y.w.length-x.w.length);
+ $("tally").replaceChildren(...(t.length?t.map(x=>{const i=el("i");i.style.width=(people.length?100*x.w.length/people.length:0)+"%";return el("li",{},el("div",{textContent:`${x.a.name}: ${x.w.length}`}),el("div",{className:"bar"},i),el("div",{className:"muted",textContent:x.w.map(who).join(", ")}))}):[empty("No activities listed.")]));
+ $("people").replaceChildren(...(people.length?people.map(p=>{const li=el("li",{},el("strong",{textContent:who(p)}),el("span",{className:"muted",textContent:` · ${Object.keys(p.dates).filter(k=>k>=today).length} dates `}));
+  if(isOwner){const b=el("button",{className:"x",textContent:removing===p.id?"Confirm remove":"Remove"});b.onclick=async()=>{if(removing!==p.id){removing=p.id;return render()}removing=null;await write(()=>db.doc("responses/"+p.id).delete(),"Response removed.")};li.append(b)}
+  if(p.note)li.append(el("div",{className:"muted",textContent:p.note}));return li}):[empty("No responses yet. Save yours to be the first.")]));
+}
+function renderAdmin(){$("admin").hidden=!isAdmin;$("importBox").hidden=!isOwner;
+ $("editActs").replaceChildren(...config.activities.map(a=>{const b=el("button",{className:"x",textContent:"Remove"});b.setAttribute("aria-label","Remove "+a.name);b.onclick=()=>saveConfig({activities:config.activities.filter(x=>x.id!==a.id)});return el("li",{className:"row"},el("span",{textContent:a.name}),b)}))}
+function render(){
+ const m=mode==="mine";$("tabMine").setAttribute("aria-pressed",m);$("tabGroup").setAttribute("aria-pressed",!m);
+ $("mine").hidden=!m;$("group").hidden=m;$("brushes").hidden=!m;$("groupHint").hidden=m;
+ $("bFree").setAttribute("aria-pressed",brush==="free");$("bMay").setAttribute("aria-pressed",brush==="maybe");
+ $("title").textContent=config.title;$("save").hidden=!canSave;$("codeBox").hidden=canSave;
+ renderCal();renderTime();renderActs();renderGroup();renderAdmin();
+}
+async function write(fn,ok){try{await fn();say(ok);render();return true}catch(e){say(e&&e.code==="invalid_argument"?"You don't have permission to save that. Ask the organizer for edit access.":"That didn't save. Check your connection and try again.");render();return false}}
+async function saveConfig(patch){const next={...config,...patch};if(await write(()=>db.doc("config/main").set(next),"Settings updated.")){config=next;render()}}
+
+$("tabMine").onclick=()=>{mode="mine";render()};$("tabGroup").onclick=()=>{mode="group";render()};
+$("bFree").onclick=()=>{brush="free";render()};$("bMay").onclick=()=>{brush="maybe";render()};
+$("prev").onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);render()};
+$("next").onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);render()};
+$("from").oninput=$("to").oninput=setTime;$("from").onblur=$("to").onblur=renderTime;
+$("allDay").onclick=()=>{delete me.times[edit];touch()};
+$("removeDay").onclick=()=>{const d=edit;delete me.dates[d];delete me.times[d];edit=null;touch();focusDay(d)};
+$("done").onclick=()=>{const d=edit;edit=null;render();focusDay(d)};
+$("name").oninput=e=>{me.name=e.target.value;dirty=true};$("note").oninput=e=>{me.note=e.target.value;dirty=true};
+$("save").onclick=async()=>{if(!me.name.trim()&&!(names[uid]&&names[uid].name)){say("Add your name before saving.");$("name").focus();return}
+ const bad=Object.keys(me.dates).find(d=>d>=today&&backwards(me.times[d]));if(bad){edit=bad;view=new Date(+bad.slice(0,4),+bad.slice(5,7)-1,1);render();say("Fix the time on "+nice(bad)+" before saving.");return}
+ $("save").disabled=true;const sent=JSON.stringify(me);
+ if(await write(()=>db.doc("responses/"+uid).set({...JSON.parse(sent),name:me.name.trim()}),"Saved. You can change it any time.")&&JSON.stringify(me)===sent)dirty=false;
+ else if(dirty)say($("status").textContent);$("save").disabled=false};
+const encode=o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o))));
+const decode=s=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.trim()),c=>c.charCodeAt(0))));
+$("copy").onclick=async()=>{if(Object.keys(me.dates).some(d=>backwards(me.times[d]))){say("Fix the end times that are earlier than their start times.");return}if(!me.name.trim()){say("Add your name first.");$("name").focus();return}const c=encode(me),o=$("codeOut");o.value=c;
+ try{await navigator.clipboard.writeText(c);say("Code copied. Send it to the organizer.")}catch{o.hidden=false;o.select();say("Select the code below and copy it.")}};
+$("import").onclick=async()=>{let r;try{r=clean(decode($("codeIn").value));if(!r.name.trim())throw 0}catch{say("That code isn't valid. Ask for it to be copied again.");return}
+ const old=people.find(p=>p.id.startsWith("g-")&&p.name===r.name),id=old?old.id:"g-"+Date.now().toString(36);
+ if(await write(()=>db.doc("responses/"+id).set(r),"Added "+r.name+"."))$("codeIn").value=""};
+function friendForm(){
+ const data=JSON.stringify({title:config.title,activities:config.activities}).replace(/</g,"\\u003c");
+ return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Availability Form</title><style>body{margin:0}[hidden]{display:none!important}</style><style id="css">'+$("css").textContent+'</style></head><body>'+SHELL+'<script>window.FRIEND='+data+'<\/script><script id="app">'+$("app").textContent+'<\/script></body></html>'}
+$("makeForm").onclick=async()=>{try{await downloads.save({filename:"availability-form.html",data:friendForm()});say("Form downloaded. Send it to your friends.")}catch(e){if(e.code!=="declined")say("The download didn't work. Try again in a web browser.")}};
+if(FRIEND){document.querySelector('[aria-label="View"]').hidden=true;
+ document.querySelector("header p").textContent="Tap a date to mark it and add a time, pick your activities, then copy your response code and send it to the organizer.";
+ $("codeBox").querySelector("p").textContent="When you're done, copy your response code and send it to the organizer."}
+$("saveTitle").onclick=()=>{const t=$("etitle").value.trim();if(t)saveConfig({title:t})};
+$("addAct").onclick=()=>{const n=$("newAct").value.trim();if(!n)return;$("newAct").value="";saveConfig({activities:[...config.activities,{id:"a"+Date.now().toString(36),name:n}]})};
+
+render();
+(async()=>{
+ if(!window.claude)return;
+ claude.use("downloads").then(d=>{downloads=d;$("formBox").hidden=!d});
+ [db,user]=await Promise.all([claude.use("db"),claude.use("user")]);
+ if(!db||!user)return;
+ uid=await user.id();isOwner=await user.isOwner();isAdmin=await user.canEdit();
+ canSave=!!uid&&(await user.can("data.write"))!==false;
+ if(uid){names=await user.profiles([uid]);if(names[uid].name)$("name").placeholder=names[uid].name}
+ render();
+ const fail=()=>say("Can't load group data right now.");
+ db.doc("config/main").onSnapshot(s=>{if(s.exists){const c=s.data();config={title:String(c.title||config.title),activities:Array.isArray(c.activities)?c.activities:DEFAULTS}}if(document.activeElement!==$("etitle"))$("etitle").value=config.title;render()},fail);
+ let first=true;
+ db.collection("responses").onSnapshot(async s=>{
+  people=s.docs.map(d=>({id:d.id,...clean(d.data())}));
+  const mineDoc=people.find(p=>p.id===uid);
+  if(mineDoc&&!dirty&&first){const{id,...r}=mineDoc;me=structuredClone(r);$("name").value=me.name;$("note").value=me.note}
+  if(!s.metadata.fromCache)first=false;
+  render();
+  const ids=people.map(p=>p.id).filter(i=>!i.startsWith("g-"));
+  if(ids.length){names=await user.profiles(ids.concat(uid||[]));render()}
+ },fail);
+})();
+</script></body></html>
