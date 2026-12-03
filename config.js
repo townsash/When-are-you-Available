@@ -1,5 +1,3 @@
-js
-
 window.firebaseConfig = {
   apiKey: "AIzaSyD6wL5iD6sua-GthD3qcQIuXC3JkjuUCFM",
   authDomain: "when-are-you-available.firebaseapp.com",
